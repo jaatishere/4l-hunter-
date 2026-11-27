@@ -36,7 +36,7 @@ button{border:0;border-radius:11px;padding:12px 17px;font-weight:800;cursor:poin
 <h3 style="margin:0 0 8px">CHECK RESULTS</h3>
 <div class="stats">
  <div class="stat"><b id="total">0</b><span>Checked</span></div>
- <div class="stat"><b id="free" class="available">0</b><span>Available</span></div>
+ <div class="stat"><b id="free" class="available">0</b><span>Confirmed available</span></div>
  <div class="stat"><b id="used" class="taken">0</b><span>Taken</span></div>
  <div class="stat"><b id="uncertain" class="unknown">0</b><span>Unknown</span></div>
 </div>
@@ -82,7 +82,9 @@ async function check(){
   for(const r of rows){
    const div=document.createElement("div");div.className="item";
    const nm=document.createElement("span");nm.className="name";nm.textContent="@"+r.username;
-   const st=document.createElement("span");st.className="status "+(r.status==="available"?"available":r.status==="taken"?"taken":"unknown");st.textContent=r.status.toUpperCase();
+   const st=document.createElement("span");const safeStatus = r.status === "taken" ? "taken" : "unknown";
+st.className = "status " + safeStatus;
+st.textContent = safeStatus.toUpperCase();
    div.append(nm,st);$("results").append(div);
   }
   $("output").classList.remove("hidden");
