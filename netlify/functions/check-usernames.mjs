@@ -5,45 +5,40 @@ export default async (request) => {
     "Cache-Control": "no-store"
   };
 
+  const send = (data, status = 200) =>
+    new Response(JSON.stringify(data), { status, headers });
+
   if (request.method !== "POST") {
-    return new Response(
-      JSON.stringify({ error: "POST method required" }),
-      { status: 405, headers }
-    );
+    return send({ error: "POST method required" }, 405);
   }
 
   const token = Netlify.env.get("APIFY_TOKEN");
 
   if (!token) {
-    return new Response(
-      JSON.stringify({ error: "Apify token missing in Netlify settings" }),
-      { status: 500, headers }
-    );
+    return send({ error: "Apify token missing" }, 500);
   }
 
   try {
     const body = await request.json();
+
     const usernames = [
       ...new Set(
-        (body.usernames || [])
+        (Array.isArray(body.usernames) ? body.usernames : [])
           .map(x => String(x).trim().replace(/^@/, "").toLowerCase())
       )
     ];
 
     if (!usernames.length || usernames.length > 100) {
-      return new Response(
-        JSON.stringify({ error: "Enter 1 to 100 usernames" }),
-        { status: 400, headers }
-      );
+      return send({ error: "Enter 1 to 100 usernames" }, 400);
     }
 
     if (usernames.some(
-      u => !/^[a-z0-9._]{4}$/.test(u) || u.startsWith(".") || u.endsWith(".")
+      u => !/^[a-z0-9._]{4}$/.test(u) ||
+      u.startsWith(".") || u.endsWith(".")
     )) {
-      return new Response(
-        JSON.stringify({ error: "All usernames must be valid 4-character names" }),
-        { status: 400, headers }
-      );
+      return send({
+        error: "All usernames must be valid 4-character names"
+      }, 400);
     }
 
     const api = await fetch(
@@ -59,13 +54,16 @@ export default async (request) => {
     );
 
     if (!api.ok) {
-      return new Response(
-        JSON.stringify({ error: `Apify API error: ${api.status}` }),
-        { status: 502, headers }
-      );
+      return send({
+        error: `Apify API error: ${api.status}`
+      }, 502);
     }
 
     const rows = await api.json();
+
+    if (!Array.isArray(rows)) {
+      return send({ error: "Invalid Apify response" }, 502);
+    }
 
     const results = usernames.map(username => {
       const row = rows.find(
@@ -74,23 +72,23 @@ export default async (request) => {
 
       let status = "unknown";
 
-      if (row && !row.error) {
-        if (row.status === "available") status = "available";
-        else if (row.status === "taken") status = "taken";
+      // Never trust third-party AVAILABLE as official confirmation.
+      if (row && row.status === "taken") {
+        status = "taken";
       }
 
       return { username, status };
     });
 
-    return new Response(
-      JSON.stringify({ results }),
-      { status: 200, headers }
-    );
+    return send({
+      results,
+      message: "Instagram signup is the final availability check."
+    });
 
   } catch (error) {
-    return new Response(
-      JSON.stringify({ error: "Checker failed. Please try again." }),
-      { status: 500, headers }
-    );
+    return send({
+      error: "Checker failed. Please try again."
+    }, 500);
   }
 };
+      
