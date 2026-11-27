@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FILE BY YRBVP — INSTA 4L HUNTER</title>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#111827;--line:#263247;--text:#eef3ff;--muted:#9aa8c0;--green:#19d889;--red:#ff5573;--yellow:#ffc857;--blue:#70a7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#1c2c50 0,transparent 40%),var(--bg);color:var(--text);font:15px system-ui,Segoe UI,sans-serif}
+main{max-width:850px;margin:auto;padding:24px 16px 60px}.brand{letter-spacing:3px;color:#9db8ff;font-size:12px;font-weight:800;text-align:center}.hero{text-align:center;margin:12px 0 24px}.hero h1{font-size:clamp(28px,7vw,48px);margin:6px 0;background:linear-gradient(90deg,#fff,#8cb8ff,#b99cff);color:transparent;background-clip:text}.hero p{color:var(--muted);margin:0}
+.panel{background:linear-gradient(145deg,#141d2d,#0e1421);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 14px 40px #0005}
+label{display:block;color:#c7d3e8;font-size:13px;margin:0 0 7px}input,select,textarea{width:100%;border:1px solid #33425d;border-radius:11px;padding:12px;background:#090f1b;color:var(--text);font:inherit;outline:none}textarea{min-height:100px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:11px;padding:12px 17px;font-weight:800;cursor:pointer;background:linear-gradient(90deg,#587fff,#9b72ff);color:white}button.secondary{background:#202c40;border:1px solid #3a4b67}button:disabled{opacity:.5;cursor:wait}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.stat{flex:1;min-width:95px;background:#0b1220;border:1px solid var(--line);padding:12px;border-radius:12px}.stat b{display:block;font-size:23px}.stat span{color:var(--muted);font-size:12px}
+.results{display:grid;gap:8px}.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border-radius:11px;background:#0a1120;border:1px solid #24324a}.name{font-weight:800;letter-spacing:1px}.status{font-size:12px;font-weight:900}.available{color:var(--green)}.taken{color:var(--red)}.unknown{color:var(--yellow)}a{color:#9db8ff}.hidden{display:none}
+@media(max-width:540px){.row{grid-template-columns:1fr}.panel{padding:14px}}
+</style></head>
+<body><main>
+<div class="brand">FILE BY YRBVP</div>
+<header class="hero"><h1>INSTA 4L HUNTER</h1><p>Generate four-character handles and check them with Apify</p></header>
+<section class="panel">
+<div class="row">
+ <div><label for="mode">USERNAME STYLE</label><select id="mode"><option value="mix">Letters + numbers</option><option value="letters">Letters only</option><option value="digits">Letters + digits (random)</option></select></div>
+ <div><label for="amount">CANDIDATES</label><select id="amount"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></div>
+</div>
+<div class="controls"><button id="generate">GENERATE 4-CHAR NAMES</button><button id="check" class="secondary" disabled>CHECK WITH APIFY</button></div>
+<p class="note">Instagram handles must be exactly 4 characters in this tool. Checks are based on public profile data and can be inconclusive; confirm any promising name in Instagram before registering it.</p>
+</section>
+<section class="panel">
+<label for="names">CANDIDATES (one per line; you can edit these)</label>
+<textarea id="names" placeholder="Generate names or paste your own 4-character usernames..."></textarea>
+<div class="controls"><button id="check2">CHECK LIST</button><button id="clear" class="secondary">CLEAR</button></div>
+<div id="message" class="note" role="status" style="margin-top:12px">Ready. Generate names or paste a list.</div>
+</section>
+<section id="output" class="panel hidden">
+<h3 style="margin:0 0 8px">CHECK RESULTS</h3>
+<div class="stats">
+ <div class="stat"><b id="total">0</b><span>Checked</span></div>
+ <div class="stat"><b id="free" class="available">0</b><span>Available</span></div>
+ <div class="stat"><b id="used" class="taken">0</b><span>Taken</span></div>
+ <div class="stat"><b id="uncertain" class="unknown">0</b><span>Unknown</span></div>
+</div>
+<div id="results" class="results"></div>
+</section>
+<footer class="note" style="text-align:center;margin-top:22px">Independent tool. Not affiliated with Instagram or Meta. API checks may cost Apify credits.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function randomName(mode){
+ const letters="abcdefghijklmnopqrstuvwxyz", digits="0123456789";
+ let s=letters[Math.floor(Math.random()*letters.length)];
+ const pool=mode==="letters"?letters:letters+digits;
+ while(s.length<4)s+=pool[Math.floor(Math.random()*pool.length)];
+ return s;
+}
+function getNames(){
+ const lines=$("names").value.split(/\s+/).map(x=>x.trim().replace(/^@/,"").toLowerCase()).filter(Boolean);
+ return [...new Set(lines)];
+}
+$("generate").onclick=()=>{
+ const n=Number($("amount").value), mode=$("mode").value, set=new Set();
+ while(set.size<n)set.add(randomName(mode));
+ $("names").value=[...set].join("\n");
+ $("message").textContent=`Generated ${set.size} candidates. Tap CHECK WITH APIFY.`;
+ $("check").disabled=false;
+};
+$("clear").onclick=()=>{$("names").value="";$("output").classList.add("hidden");$("message").textContent="Cleared.";};
+async function check(){
+ const names=getNames();
+ if(!names.length){$("message").textContent="Pehle usernames generate ya paste karo.";return;}
+ if(names.length>100){$("message").textContent="Maximum 100 usernames per request. List chhoti karo.";return;}
+ $("check").disabled=$("check2").disabled=true;
+ $("message").textContent=`Checking ${names.length} names… Please wait.`;
+ try{
+  const res=await fetch("/.netlify/functions/check-usernames",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({usernames:names})});
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error||"Request failed");
+  const rows=data.results||[];
+  const count=s=>rows.filter(x=>x.status===s).length;
+  $("total").textContent=rows.length;$("free").textContent=count("available");$("used").textContent=count("taken");$("uncertain").textContent=count("unknown");
+  $("results").innerHTML="";
+  for(const r of rows){
+   const div=document.createElement("div");div.className="item";
+   const nm=document.createElement("span");nm.className="name";nm.textContent="@"+r.username;
+   const st=document.createElement("span");st.className="status "+(r.status==="available"?"available":r.status==="taken"?"taken":"unknown");st.textContent=r.status.toUpperCase();
+   div.append(nm,st);$("results").append(div);
+  }
+  $("output").classList.remove("hidden");
+  $("message").textContent=`Finished. ${rows.length} results returned. Unknown means the checker could not confirm.`;
+ }catch(e){$("message").textContent="Error: "+e.message;}
+ finally{$("check").disabled=$("check2").disabled=false;}
+}
+$("check").onclick=check;$("check2").onclick=check;
+</script></body></html>
